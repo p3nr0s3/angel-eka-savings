@@ -26,11 +26,11 @@ export default function MonthlySummaryPage({ settings, calc, theme }) {
 
   const chartData = rows.map((r) => ({
     label: formatMonthYearShort(r.monthISO),
-    [settings.saver1Name]: r.saver1In,
-    [settings.saver2Name]: r.saver2In,
-    [settings.potWeddingName]: r.weddingBalance,
-    [settings.potSaver1Name]: r.saver1Balance,
-    [settings.potSaver2Name]: r.saver2Balance,
+    saver1In: r.saver1In,
+    saver2In: r.saver2In,
+    weddingBalance: r.weddingBalance,
+    saver1Balance: r.saver1Balance,
+    saver2Balance: r.saver2Balance,
   }));
 
   const tooltipStyle = {
@@ -83,8 +83,8 @@ export default function MonthlySummaryPage({ settings, calc, theme }) {
                 />
                 <Tooltip formatter={(val, name) => [formatRp(val), name]} contentStyle={tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 700 }} />
-                <Bar dataKey={settings.saver1Name} fill={saver1Color} radius={[6, 6, 0, 0]} maxBarSize={32} />
-                <Bar dataKey={settings.saver2Name} fill={saver2Color} radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="saver1In" name={settings.saver1Name} fill={saver1Color} radius={[6, 6, 0, 0]} maxBarSize={32} />
+                <Bar dataKey="saver2In" name={settings.saver2Name} fill={saver2Color} radius={[6, 6, 0, 0]} maxBarSize={32} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -115,21 +115,24 @@ export default function MonthlySummaryPage({ settings, calc, theme }) {
                 <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 700 }} />
                 <Line
                   type="monotone"
-                  dataKey={settings.potWeddingName}
+                  dataKey="weddingBalance"
+                  name={settings.potWeddingName}
                   stroke={weddingColor}
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
                 />
                 <Line
                   type="monotone"
-                  dataKey={settings.potSaver1Name}
+                  dataKey="saver1Balance"
+                  name={settings.potSaver1Name}
                   stroke={saver1Color}
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}
                 />
                 <Line
                   type="monotone"
-                  dataKey={settings.potSaver2Name}
+                  dataKey="saver2Balance"
+                  name={settings.potSaver2Name}
                   stroke={saver2Color}
                   strokeWidth={2.5}
                   dot={{ r: 3.5 }}

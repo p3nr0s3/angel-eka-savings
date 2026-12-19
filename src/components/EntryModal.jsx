@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { X, ArrowDownLeft, ArrowUpRight, Loader2 } from 'lucide-react';
+import { X, ArrowDownLeft, ArrowUpRight, Loader2, AlertTriangle } from 'lucide-react';
 import { getTodayISO, getPotMeta, getSaverMeta } from '../../shared/calculations.js';
-import { formatAmountInput, parseAmountInput } from '../format.js';
+import { formatAmountInput, parseAmountInput, formatRp } from '../format.js';
 
 export default function EntryModal({
   open,
   mode = 'deposit', // 'deposit' | 'withdrawal'
   initialEntry = null,
   settings,
+  potsByKey = null,
   onClose,
   onSave,
 }) {
@@ -43,9 +44,27 @@ export default function EntryModal({
     }
   }, [open, mode, initialEntry]);
 
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(e) {
+      if (e.key === 'Escape' && !saving) onClose();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, saving, onClose]);
+
   if (!open) return null;
 
   const isWithdrawal = kind === 'withdrawal';
+  const parsedAmount = parseAmountInput(amountText);
+  const selectedPotBalance = potsByKey?.[potKey]?.balance ?? null;
+  const previousSamePotWithdrawal =
+    isEditing && isWithdrawal && initialEntry?.potKey === potKey ? Number(initialEntry.amount) || 0 : 0;
+  const projectedBalance =
+    isWithdrawal && selectedPotBalance !== null
+      ? selectedPotBalance + previousSamePotWithdrawal - parsedAmount
+      : null;
+  const willGoNegative = projectedBalance !== null && parsedAmount > 0 && projectedBalance < 0;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -74,8 +93,13 @@ export default function EntryModal({
   const quickAmounts = [100000, 250000, 500000, 1000000];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/35 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="w-full sm:max-w-md bg-cream rounded-t-3xl sm:rounded-card border border-line shadow-soft overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/35 backdrop-blur-[2px] p-0 sm:p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !saving) onClose();
+      }}
+    >
+      <div className="w-full sm:max-w-md max-h-[92vh] bg-cream rounded-t-3xl sm:rounded-card border border-line shadow-soft flex flex-col overflow-hidden">
         {/* Header */}
         <div
           className={`px-5 py-4 flex items-center justify-between border-b border-line ${
@@ -108,7 +132,7 @@ export default function EntryModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 pb-safe">
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 pb-safe overflow-y-auto flex-1">
           {/* Kind switch (only when creating new) */}
           {!isEditing && (
             <div className="grid grid-cols-2 gap-1.5 bg-sand p-1 rounded-xl border border-line">
@@ -239,13 +263,38 @@ export default function EntryModal({
                 <button
                   key={amt}
                   type="button"
-                  onClick={() => setAmountText(formatAmountInput(amt))}
+                  onClick={() =>
+                    setAmountText((prev) => formatAmountInput(parseAmountInput(prev) + amt))
+                  }
                   className="px-2.5 py-1 rounded-lg bg-sand hover:bg-beige/70 border border-line text-[11px] font-bold text-muted hover:text-ink transition tabular-nums"
                 >
-                  +{amt / 1000}k
+                  +{amt >= 1000000 ? `${amt / 1000000}M` : `${amt / 1000}k`}
                 </button>
               ))}
+              {parsedAmount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setAmountText('')}
+                  className="px-2.5 py-1 rounded-lg bg-cream hover:bg-saver1soft border border-line text-[11px] font-bold text-muted hover:text-saver1deep transition"
+                >
+                  Clear
+                </button>
+              )}
             </div>
+            {isWithdrawal && selectedPotBalance !== null && (
+              <p className="text-[11px] text-muted mt-1.5 tabular-nums">
+                Available in <strong className="text-ink">{pots.find((p) => p.key === potKey)?.name}</strong>:{' '}
+                <strong className="text-ink">{formatRp(selectedPotBalance + previousSamePotWithdrawal)}</strong>
+              </p>
+            )}
+            {willGoNegative && (
+              <div className="mt-2 rounded-xl bg-saver1soft border border-saver1 px-3 py-2 text-[11px] font-bold text-saver1deep flex items-start gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>
+                  This withdrawal will make the pot balance negative ({formatRp(projectedBalance)}). You can still save if needed.
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Notes */}

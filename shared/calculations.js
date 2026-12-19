@@ -11,7 +11,14 @@ export function parseISODate(str) {
   const mo = Number(m[2]);
   const d = Number(m[3]);
   const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (Number.isNaN(dt.getTime())) return null;
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== mo - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
   return dt;
 }
 
@@ -133,17 +140,19 @@ export function computePlanner(rawSettings, rawDeposits = [], rawWithdrawals = [
   let invalidDepositRows = 0;
   let invalidWithdrawalRows = 0;
   let latestActivityISO = null;
+  let earliestActivityISO = null;
 
-  const trackLatest = (iso) => {
+  const trackActivityDate = (iso) => {
     if (!iso || !parseISODate(iso)) return;
     const clean = iso.slice(0, 10);
     if (!latestActivityISO || clean > latestActivityISO) latestActivityISO = clean;
+    if (!earliestActivityISO || clean < earliestActivityISO) earliestActivityISO = clean;
   };
 
   for (const row of deposits) {
     const amt = Number(row.amount) || 0;
     totalDeposits += amt;
-    trackLatest(row.date);
+    trackActivityDate(row.date);
     if (!row.date || !SAVER_KEYS.includes(row.saverKey) || !POT_KEYS.includes(row.potKey) || amt <= 0) {
       invalidDepositRows += 1;
     }
@@ -152,7 +161,7 @@ export function computePlanner(rawSettings, rawDeposits = [], rawWithdrawals = [
   for (const row of withdrawals) {
     const amt = Number(row.amount) || 0;
     totalWithdrawals += amt;
-    trackLatest(row.date);
+    trackActivityDate(row.date);
     if (!row.date || !SAVER_KEYS.includes(row.saverKey) || !POT_KEYS.includes(row.potKey) || amt <= 0) {
       invalidWithdrawalRows += 1;
     }
@@ -273,19 +282,24 @@ export function computePlanner(rawSettings, rawDeposits = [], rawWithdrawals = [
     }
   }
 
-  // Monthly Summary (exact Excel logic, cumulative through recap cut-off)
+  // Monthly Summary (cumulative through recap cut-off; includes any entries dated before savingSince)
   const recapCutoffISO = latestActivityISO && latestActivityISO > today ? latestActivityISO : today;
-  const startMonthISO = startOfMonthISO(startISO);
+  const configuredStartMonth = startOfMonthISO(startISO);
+  const earliestActivityMonth = earliestActivityISO ? startOfMonthISO(earliestActivityISO) : null;
+  const startMonthISO =
+    earliestActivityMonth && configuredStartMonth && earliestActivityMonth < configuredStartMonth
+      ? earliestActivityMonth
+      : configuredStartMonth;
   const cutoffMonthISO = startOfMonthISO(recapCutoffISO);
   const targetMonthLimit = startOfMonthISO(s.targetDate);
   const endMonthISO =
     cutoffMonthISO && startMonthISO && cutoffMonthISO >= startMonthISO ? cutoffMonthISO : startMonthISO;
 
-  // Build list of months from startMonthISO to endMonthISO (also support any deposits/withdrawals before startMonth if present)
+  // Build list of months from startMonthISO to endMonthISO
   const months = [];
   let cursor = startMonthISO;
   let guard = 0;
-  while (cursor && cursor <= endMonthISO && guard < 180) {
+  while (cursor && cursor <= endMonthISO && guard < 240) {
     const nextCursor = addMonthsUTC(cursor, 1);
     const inMonth = (r) => r.date && r.date.slice(0, 10) >= cursor && r.date.slice(0, 10) < nextCursor;
     const upToMonth = (r) => r.date && r.date.slice(0, 10) < nextCursor;
@@ -361,6 +375,8 @@ export function computePlanner(rawSettings, rawDeposits = [], rawWithdrawals = [
     const saver1ShareMonthly = weddingMonthly * saver1WeddingRatio;
     const saver2ShareMonthly = weddingMonthly - saver1ShareMonthly;
 
+    const onTrack = allMonthly === 0 || (avgNetPerMonth > 0 && allMonthly <= avgNetPerMonth);
+
     return {
       years,
       targetMonthISO: addMonthsUTC(today, totalMonths),
@@ -369,8 +385,8 @@ export function computePlanner(rawSettings, rawDeposits = [], rawWithdrawals = [
       saver2Monthly,
       allMonthly,
       currentPace: avgNetPerMonth,
-      onTrack: allMonthly <= avgNetPerMonth && avgNetPerMonth > 0,
-      status: allMonthly <= avgNetPerMonth ? 'on track ✧' : 'keep going ♡',
+      onTrack,
+      status: onTrack ? 'on track ✧' : 'keep going ♡',
       saver1ShareMonthly,
       saver2ShareMonthly,
       splitLabel: `${Math.round(saver1WeddingRatio * 100)}% : ${Math.round(saver2WeddingRatio * 100)}%`,

@@ -48,7 +48,11 @@ export default function App() {
     window.__aeToastTimer = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  const theme = useMemo(() => applyThemeVars(activeThemeId), [activeThemeId]);
+  const theme = useMemo(() => getThemeById(activeThemeId), [activeThemeId]);
+
+  useEffect(() => {
+    applyThemeVars(activeThemeId);
+  }, [activeThemeId]);
 
   const loadPlanner = useCallback(async () => {
     setLoadingData(true);
@@ -208,6 +212,9 @@ export default function App() {
     <NavShell
       activeTab={activeTab}
       onSelectTab={(tab) => {
+        if (activeTab === 'settings' && tab !== 'settings' && activeThemeId !== settings.themePreset) {
+          setActiveThemeId(settings.themePreset || DEFAULT_SETTINGS.themePreset);
+        }
         setActiveTab(tab);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }}
@@ -260,6 +267,7 @@ export default function App() {
               totalAmount={calc.totalWithdrawals}
               quote={calc.rotatingQuotes.withdrawals}
               settings={settings}
+              negativePots={calc.pots.filter((p) => p.balance < 0)}
               onAdd={() => openQuickAdd('withdrawal')}
               onEdit={(entry) => openEdit('withdrawal', entry)}
               onDelete={handleDeleteWithdrawal}
@@ -287,6 +295,7 @@ export default function App() {
         mode={modalState.mode}
         initialEntry={modalState.entry}
         settings={settings}
+        potsByKey={calc.potsByKey}
         onClose={() => setModalState((s) => ({ ...s, open: false, entry: null }))}
         onSave={handleSaveEntry}
       />

@@ -16,11 +16,22 @@ const VALID_THEME_IDS = new Set(THEME_PRESETS.map((t) => t.id));
 
 function cleanDate(val) {
   if (typeof val !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val.trim());
+  const trimmed = val.trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
   if (!m) return null;
-  const dt = new Date(`${val.trim()}T00:00:00Z`);
-  if (Number.isNaN(dt.getTime())) return null;
-  return val.trim();
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== mo - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return trimmed;
 }
 
 function sanitizeEntryPayload(body) {
@@ -165,15 +176,23 @@ router.get('/auth/status', async (req, res) => {
   });
 });
 
-// Simple brute-force delay on failed logins
+// Simple brute-force delay on failed logins with periodic pruning
 const failedAttempts = new Map();
+function pruneFailedAttempts(now) {
+  if (failedAttempts.size < 200) return;
+  for (const [k, v] of failedAttempts.entries()) {
+    if (now > v.resetAt) failedAttempts.delete(k);
+  }
+}
 
 router.post('/auth/login', (req, res) => {
+  const now = Date.now();
+  pruneFailedAttempts(now);
   const ip = req.ip || 'unknown';
-  const entry = failedAttempts.get(ip) || { count: 0, resetAt: Date.now() + 60000 };
-  if (Date.now() > entry.resetAt) {
+  const entry = failedAttempts.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > entry.resetAt) {
     entry.count = 0;
-    entry.resetAt = Date.now() + 60000;
+    entry.resetAt = now + 60000;
   }
   if (entry.count >= 10) {
     return res.status(429).json({ error: 'Too many attempts. Please wait a minute and try again.' });
@@ -187,12 +206,12 @@ router.post('/auth/login', (req, res) => {
   }
 
   failedAttempts.delete(ip);
-  issueSessionCookie(res);
+  issueSessionCookie(res, req);
   return res.json({ ok: true });
 });
 
-router.post('/auth/logout', (_req, res) => {
-  clearSessionCookie(res);
+router.post('/auth/logout', (req, res) => {
+  clearSessionCookie(res, req);
   return res.json({ ok: true });
 });
 

@@ -15,18 +15,38 @@ function normalizeDatabaseUrl(raw) {
 
 const DATABASE_URL = normalizeDatabaseUrl(process.env.DATABASE_URL);
 
-function buildSslConfig() {
-  if (process.env.DB_SSL === 'false') return false;
-  if (
-    DATABASE_URL.includes('sslmode=require') ||
-    DATABASE_URL.includes('neon.tech') ||
-    DATABASE_URL.includes('render.com') ||
-    DATABASE_URL.includes('supabase.') ||
-    process.env.NODE_ENV === 'production'
-  ) {
-    return { rejectUnauthorized: false };
+function buildPoolConfig(rawUrl) {
+  if (!rawUrl) return {};
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return { connectionString: rawUrl };
   }
-  return false;
+
+  const sslMode = (parsedUrl.searchParams.get('sslmode') || '').toLowerCase();
+  const isCloudDb =
+    rawUrl.includes('neon.tech') ||
+    rawUrl.includes('render.com') ||
+    rawUrl.includes('supabase.') ||
+    process.env.NODE_ENV === 'production';
+
+  let ssl = false;
+  if (process.env.DB_SSL === 'false' || sslMode === 'disable') {
+    ssl = false;
+  } else if (sslMode === 'verify-full') {
+    ssl = { rejectUnauthorized: true };
+  } else if (sslMode || isCloudDb) {
+    // Strip sslmode so pg-connection-string v2.14+ doesn't override ssl with {} or emit warnings
+    parsedUrl.searchParams.delete('sslmode');
+    parsedUrl.searchParams.delete('uselibpqcompat');
+    ssl = { rejectUnauthorized: false };
+  }
+
+  return {
+    connectionString: parsedUrl.toString(),
+    ssl,
+  };
 }
 
 if (!DATABASE_URL) {
@@ -34,8 +54,7 @@ if (!DATABASE_URL) {
 }
 
 export const pool = new Pool({
-  connectionString: DATABASE_URL || undefined,
-  ssl: buildSslConfig(),
+  ...buildPoolConfig(DATABASE_URL),
   max: 10,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,

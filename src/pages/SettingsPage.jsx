@@ -196,6 +196,11 @@ export default function SettingsPage({ settings, calc, onSave, onPreviewTheme })
               onChange={(e) => setField('targetDate', e.target.value)}
               className="w-full input-editable rounded-xl px-3.5 py-2.5 text-sm font-bold"
             />
+            {form.savingSince && form.targetDate && form.targetDate < form.savingSince && (
+              <p className="text-[11px] font-bold text-saver1deep mt-1">
+                ⚠ Target date is earlier than saving start date.
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-muted mb-1">

@@ -187,13 +187,14 @@ export default function ProgressPage({ settings, calc, onSaveSimYears }) {
               <tbody className="divide-y divide-line/70 tabular-nums">
                 {calc.simulator.map((row, idx) => {
                   const rawYears = yearsInput[idx];
-                  const numYears = Math.max(1, Math.min(50, Number(rawYears) || row.years));
+                  const numYears =
+                    Number(rawYears) >= 1 ? Math.min(50, Math.round(Number(rawYears))) : row.years;
                   const months = numYears * 12;
                   const weddingMo = calc.potsByKey.wedding.remaining / months;
                   const s1Mo = calc.potsByKey.saver1.remaining / months;
                   const s2Mo = calc.potsByKey.saver2.remaining / months;
                   const allMo = weddingMo + s1Mo + s2Mo;
-                  const onTrack = allMo <= calc.avgNetPerMonth;
+                  const onTrack = allMo === 0 || (calc.avgNetPerMonth > 0 && allMo <= calc.avgNetPerMonth);
 
                   return (
                     <tr key={idx} className="bg-sand/40 hover:bg-sand/70 transition">
@@ -259,7 +260,9 @@ export default function ProgressPage({ settings, calc, onSaveSimYears }) {
               </thead>
               <tbody className="divide-y divide-line/70 tabular-nums">
                 {calc.simulator.map((row, idx) => {
-                  const numYears = Math.max(1, Math.min(50, Number(yearsInput[idx]) || row.years));
+                  const rawYears = yearsInput[idx];
+                  const numYears =
+                    Number(rawYears) >= 1 ? Math.min(50, Math.round(Number(rawYears))) : row.years;
                   const weddingMo = calc.potsByKey.wedding.remaining / (numYears * 12);
                   const s1Share = weddingMo * calc.weddingSplitRatio.saver1;
                   const s2Share = weddingMo - s1Share;

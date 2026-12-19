@@ -18,6 +18,7 @@ export default function LedgerPage({
   totalAmount = 0,
   quote = '',
   settings,
+  negativePots = [],
   onAdd,
   onEdit,
   onDelete,
@@ -111,6 +112,17 @@ export default function LedgerPage({
             : `Example: 19 Dec 2026 · ${settings.saver1Name} · ${settings.potWeddingName} · Rp500,000 · December saving ♡`}
         </div>
       </section>
+
+      {/* Warning when any pot goes negative */}
+      {isWithdrawal && negativePots.length > 0 && (
+        <section className="rounded-2xl bg-saver1soft border border-saver1 px-4 py-3 text-xs sm:text-sm font-bold text-saver1deep flex items-start gap-2.5 shadow-card">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            ⚠ Pot below zero:{' '}
+            {negativePots.map((p) => `${p.name} (${formatRp(p.balance)})`).join(', ')} — please check the withdrawals.
+          </span>
+        </section>
+      )}
 
       {/* Filters & Search */}
       <section className="card-cream rounded-2xl p-3.5 shadow-card flex flex-col md:flex-row gap-2.5">
@@ -289,11 +301,16 @@ export default function LedgerPage({
               {filtered.map((row) => {
                 const saver = saverMap[row.saverKey];
                 const pot = potMap[row.potKey];
+                const incomplete = !row.date || !saver || !pot || !row.amount || row.amount <= 0;
                 const isPink = row.saverKey === 'saver1';
                 return (
-                  <div key={row.id} className="p-4 flex items-start justify-between gap-3">
+                  <div
+                    key={row.id}
+                    className={`p-4 flex items-start justify-between gap-3 ${incomplete ? 'bg-saver1soft/80' : ''}`}
+                  >
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {incomplete && <AlertTriangle className="w-3.5 h-3.5 text-saver1deep shrink-0" />}
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold ${
                             isPink ? 'bg-saver1/85 text-ink' : 'bg-saver2/85 text-ink'

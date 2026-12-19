@@ -16,11 +16,6 @@ import { CheckCircle2, AlertTriangle, Calendar, Landmark, Sparkles, ArrowRight }
 import ProgressBar from '../components/ProgressBar.jsx';
 import { formatRp, formatRpCompact, formatPct, formatDateLong } from '../format.js';
 
-function getCssVar(name, fallback) {
-  if (typeof window === 'undefined') return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-
 export default function DashboardPage({ settings, calc, theme, onNavigate, onQuickAdd }) {
   const weddingColor = theme?.vars?.['--pot-wedding-deep'] || '#5E7552';
   const weddingTrackColor = theme?.vars?.['--pot-wedding'] || '#C9D5C0';
@@ -29,6 +24,8 @@ export default function DashboardPage({ settings, calc, theme, onNavigate, onQui
   const sandColor = theme?.vars?.['--bg-beige'] || '#E8D7C3';
   const inkColor = theme?.vars?.['--ink'] || '#3E332A';
   const mutedColor = theme?.vars?.['--ink-muted'] || '#7B6C5E';
+  const creamColor = theme?.vars?.['--bg-cream'] || '#FFF9EF';
+  const borderColor = theme?.vars?.['--border-soft'] || '#E5D9CA';
 
   // Pie chart data ("our wedding fund")
   const weddingPieData =
@@ -335,8 +332,8 @@ export default function DashboardPage({ settings, calc, theme, onNavigate, onQui
                         name,
                       ]}
                       contentStyle={{
-                        backgroundColor: getCssVar('--bg-cream', '#FFF9EF'),
-                        borderColor: getCssVar('--border-soft', '#E5D9CA'),
+                        backgroundColor: creamColor,
+                        borderColor,
                         borderRadius: '12px',
                         fontSize: '12px',
                         fontWeight: 700,
@@ -492,8 +489,8 @@ export default function DashboardPage({ settings, calc, theme, onNavigate, onQui
                 <Tooltip
                   formatter={(value, name) => [formatRp(value), name]}
                   contentStyle={{
-                    backgroundColor: getCssVar('--bg-cream', '#FFF9EF'),
-                    borderColor: getCssVar('--border-soft', '#E5D9CA'),
+                    backgroundColor: creamColor,
+                    borderColor,
                     borderRadius: '12px',
                     fontSize: '12px',
                     fontWeight: 700,
@@ -510,7 +507,7 @@ export default function DashboardPage({ settings, calc, theme, onNavigate, onQui
       </section>
 
       {/* Devotional Verse Footer (Excel rows 77-82) */}
-      {settings.showFooterVerse && (
+      {settings.showFooterVerse ? (
         <section className="rounded-card border border-line overflow-hidden shadow-card">
           <div className="section-ribbon py-2 px-4 text-center text-[11px] font-extrabold uppercase">
             ✧  {settings.footerHeading}  ✧
@@ -531,6 +528,12 @@ export default function DashboardPage({ settings, calc, theme, onNavigate, onQui
               {calc.rotatingQuotes.dashboardFooter}
             </p>
           </div>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-line bg-butter/70 py-3 px-4 text-center shadow-card">
+          <p className="font-display italic text-base text-muted">
+            {calc.rotatingQuotes.dashboardFooter}
+          </p>
         </section>
       )}
     </div>

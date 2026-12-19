@@ -37,7 +37,17 @@ export function verifyPassword(input) {
   return safeEqual(input, expected);
 }
 
-export function issueSessionCookie(res) {
+function shouldUseSecureCookie(req) {
+  if (req) {
+    if (req.secure) return true;
+    const proto = req.headers?.['x-forwarded-proto'];
+    if (typeof proto === 'string' && proto.split(',')[0].trim() === 'https') return true;
+    return false;
+  }
+  return process.env.NODE_ENV === 'production';
+}
+
+export function issueSessionCookie(res, req) {
   const expiresAt = Date.now() + SESSION_TTL_MS;
   const nonce = crypto.randomBytes(12).toString('base64url');
   const payload = `${expiresAt}.${nonce}`;
@@ -47,17 +57,17 @@ export function issueSessionCookie(res) {
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookie(req),
     maxAge: SESSION_TTL_MS,
     path: '/',
   });
 }
 
-export function clearSessionCookie(res) {
+export function clearSessionCookie(res, req) {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: shouldUseSecureCookie(req),
     path: '/',
   });
 }
