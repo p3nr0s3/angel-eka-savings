@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #FFFDF8;
+  --bg-cream: #FFF9EF;
+  --bg-butter: #F6E8A8;
+  --bg-beige: #E8D7C3;
+  --bg-sand: #F3EADD;
+  --bg-yellow-input: #FFF6CF;
+  --pot-wedding: #C9D5C0;
+  --pot-wedding-soft: #E6ECE1;
+  --pot-wedding-deep: #5E7552;
+  --saver1: #EBCBD5;
+  --saver1-soft: #F8E9EE;
+  --saver1-deep: #A95C74;
+  --saver2: #C9DFF0;
+  --saver2-soft: #E8F1F8;
+  --saver2-deep: #4A779C;
+  --ink: #3E332A;
+  --ink-muted: #7B6C5E;
+  --border-soft: #E5D9CA;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--ink);
+  }
+}
+
+.font-display {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-paper {
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--bg-butter) 28%, transparent) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--saver1) 24%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 80% 82%, color-mix(in srgb, var(--saver2) 22%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at 18% 78%, color-mix(in srgb, var(--pot-wedding) 22%, transparent) 0%, transparent 44%);
+}
+
+.section-ribbon {
+  background-color: var(--bg-beige);
+  color: var(--ink);
+  letter-spacing: 0.14em;
+}
+
+.card-cream {
+  background-color: var(--bg-cream);
+  border: 1px solid var(--border-soft);
+}
+
+.card-sand {
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-soft);
+}
+
+.input-editable {
+  background-color: var(--bg-yellow-input);
+  border: 1px solid var(--border-soft);
+}
+
+.input-editable:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bg-butter) 65%, transparent);
+  border-color: var(--ink-muted);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+/* Soft subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--bg-beige);
+  border-radius: 999px;
+}

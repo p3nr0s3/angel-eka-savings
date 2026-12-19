@@ -1,0 +1,35 @@
+export const DEFAULT_SETTINGS = {
+  titleMain: 'angel ♡ eka',
+  titleSub: 'our little savings journey',
+  headerQuote: '“Two hearts, one goal, and a future built together.”',
+  savingSince: '2026-12-01',
+  targetDate: '2030-12-31',
+  accountName: 'Bank Mandiri',
+  actualBalance: null,
+  saver1Name: 'Angel',
+  saver2Name: 'Kak Eka',
+  potWeddingName: 'Wedding Fund',
+  potWeddingTarget: 200000000,
+  potSaver1Name: 'Angel Personal Savings',
+  potSaver1Target: 50000000,
+  potSaver2Name: 'Kak Eka Personal Savings',
+  potSaver2Target: 50000000,
+  quotes: [
+    "little by little, we're getting there.",
+    'our future is worth saving for.',
+    'a little today, a lot tomorrow.',
+    'saving money, building memories.',
+    'one day at a time, one dream at a time.',
+    'from small beginnings to beautiful things.',
+  ],
+  showFooterVerse: true,
+  footerHeading: 'God at the center of our plans ♡',
+  footerVerse: '“Two are better than one; because they have a good reward for their labour.”',
+  footerReference: 'Ecclesiastes 4:9 (KJV)',
+  footerPrayer: 'May God guide our steps, bless our efforts, and lead us according to His plans.',
+  simYears: [3, 4, 5],
+  themePreset: 'pastel-garden',
+};
+
+export const POT_KEYS = ['wedding', 'saver1', 'saver2'];
+export const SAVER_KEYS = ['saver1', 'saver2'];
